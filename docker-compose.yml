@@ -1,0 +1,15 @@
+services:
+  offer-memory:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      DB_PATH: /app/data/offers.sqlite3
+      AI_ENABLED: "false"
+    volumes:
+      - offer_memory_data:/app/data
+
+volumes:
+  offer_memory_data:

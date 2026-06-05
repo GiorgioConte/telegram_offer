@@ -1,0 +1,258 @@
+{
+  "name": "Telegram Offers Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "telegram-offers",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json; return [{ json: { ...body, text: body.raw_text ?? body.text ?? '', title: body.title ?? (body.raw_text ?? body.text ?? '').split('\\n')[0].slice(0, 180), url: body.canonical_url ?? body.url ?? body.link ?? '', canonical_url: body.canonical_url ?? body.url ?? body.link ?? '', has_image: Boolean(body.has_image || body.image_base64), image_base64: body.image_base64 ?? '', image_mime: body.image_mime ?? '', image_filename: body.image_filename ?? 'offer-image.jpg', source_channel: body.source_channel ?? body.channel ?? '', message_id: String(body.message_id ?? body.telegram_message_id ?? ''), price: body.price ?? '', original_price: body.original_price ?? '', promo_pct: body.promo_pct ?? '' } }];"
+      },
+      "id": "normalize",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const n = $json; const hasMeaningfulField = Boolean((n.title || '').trim() || (n.raw_text || '').trim() || (n.url || '').trim() || (n.image_url || '').trim()); return [{ json: { ...n, is_valid_offer: hasMeaningfulField, validation_reason: hasMeaningfulField ? 'ok' : 'empty_payload' } }];"
+      },
+      "id": "validate-offer",
+      "name": "Validate Offer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.is_valid_offer }}",
+              "operation": "isTrue"
+            }
+          ]
+        }
+      },
+      "id": "if-valid-offer",
+      "name": "Is Valid Offer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://offer-memory:8080/v1/offers/assess",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "assess",
+      "name": "Assess Duplicate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.duplicate }}",
+              "operation": "isFalse"
+            }
+          ]
+        }
+      },
+      "id": "if-new",
+      "name": "Is New?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ ($node[\"Normalize\"].json.image_base64 || '').trim() }}",
+              "operation": "notEmpty"
+            }
+          ]
+        }
+      },
+      "id": "if-image",
+      "name": "Has Image?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1560, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const normalized = $node[\"Normalize\"].json; const imageBase64 = (normalized.image_base64 || '').trim(); const mimeType = (normalized.image_mime || 'image/jpeg').trim() || 'image/jpeg'; const fileName = (normalized.image_filename || 'offer-image.jpg').trim() || 'offer-image.jpg'; return [{ json: { ...normalized, image_mime: mimeType, image_filename: fileName }, binary: { data: { data: imageBase64, mimeType, fileName } } }];"
+      },
+      "id": "prepare-image-binary",
+      "name": "Prepare Image Binary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://logiogio.click/wp-json/wp/v2/media",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBinaryData": true,
+        "binaryPropertyName": "data",
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Content-Disposition",
+              "value": "=attachment; filename=\"{{$node[\"Normalize\"].json.image_filename || 'offer-image.jpg'}}\""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "upload-media",
+      "name": "Upload Featured Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [2220, 180]
+    },
+    {
+      "parameters": {
+        "jsCode": "const normalized = $node[\"Normalize\"].json; let featuredMedia = 0; try { featuredMedia = $node[\"Upload Featured Image\"].json.id || 0; } catch (e) {} const payload = { title: normalized.title || 'Offerta', content: normalized.raw_text || '', excerpt: (normalized.title || normalized.raw_text || '').slice(0, 160), status: 'publish', categories: Array.isArray(normalized.categories) ? normalized.categories : [], tags: Array.isArray(normalized.tags) ? normalized.tags : [], dealstore: Array.isArray(normalized.dealstore) ? normalized.dealstore : [], offerexpiration: Array.isArray(normalized.offerexpiration) ? normalized.offerexpiration : [], meta: { telegram_source_channel: normalized.source_channel || '', telegram_message_id: normalized.message_id || '', offer_fingerprint: normalized.fingerprint || '', offer_url: normalized.url || '', offer_price: normalized.price || '', offer_original_price: normalized.original_price || '', rehub_price: normalized.price || '', rehub_old_price: normalized.original_price || '', rehub_button_url: normalized.url || '', rehub_button_text: \"Vai all'offerta\" } }; if (featuredMedia > 0) payload.featured_media = featuredMedia; return [{ json: payload }];"
+      },
+      "id": "prepare-publish",
+      "name": "Prepare Publish Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2440, 180]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://logiogio.click/wp-json/wp/v2/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "{\n  \"title\": \"={{ $json.title }}\",\n  \"content\": \"={{ $json.content }}\",\n  \"excerpt\": \"={{ $json.excerpt }}\",\n  \"status\": \"={{ $json.status }}\",\n  \"featured_media\": ={{ $json.featured_media || 0 }},\n  \"categories\": ={{ JSON.stringify($json.categories || []) }},\n  \"tags\": ={{ JSON.stringify($json.tags || []) }},\n  \"dealstore\": ={{ JSON.stringify($json.dealstore || []) }},\n  \"offerexpiration\": ={{ JSON.stringify($json.offerexpiration || []) }},\n  \"meta\": ={{ JSON.stringify($json.meta || {}) }}\n}",
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "publish-wp",
+      "name": "Publish WordPress",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1780, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://offer-memory:8080/v1/offers/remember",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={{ $node[\"Normalize\"].json }}",
+        "options": {}
+      },
+      "id": "remember",
+      "name": "Remember Offer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [2000, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, published: true, wp: $json } }}"
+      },
+      "id": "respond-success",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [2220, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, published: false, duplicate: true, assessment: $json } }}"
+      },
+      "id": "respond-duplicate",
+      "name": "Respond Duplicate",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1560, 420]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [[{ "node": "Normalize", "type": "main", "index": 0 }]]
+    },
+    "Normalize": {
+      "main": [[{ "node": "Validate Offer", "type": "main", "index": 0 }]]
+    },
+    "Validate Offer": {
+      "main": [[{ "node": "Is Valid Offer?", "type": "main", "index": 0 }]]
+    },
+    "Is Valid Offer?": {
+      "main": [
+        [{ "node": "Assess Duplicate", "type": "main", "index": 0 }],
+        [{ "node": "Respond Duplicate", "type": "main", "index": 0 }]
+      ]
+    },
+    "Assess Duplicate": {
+      "main": [[{ "node": "Is New?", "type": "main", "index": 0 }]]
+    },
+    "Is New?": {
+      "main": [
+        [{ "node": "Has Image?", "type": "main", "index": 0 }],
+        [{ "node": "Respond Duplicate", "type": "main", "index": 0 }]
+      ]
+    },
+    "Has Image?": {
+      "main": [
+        [{ "node": "Prepare Image Binary", "type": "main", "index": 0 }],
+        [{ "node": "Prepare Publish Payload", "type": "main", "index": 0 }]
+      ]
+    },
+    "Prepare Image Binary": {
+      "main": [[{ "node": "Upload Featured Image", "type": "main", "index": 0 }]]
+    },
+    "Upload Featured Image": {
+      "main": [[{ "node": "Prepare Publish Payload", "type": "main", "index": 0 }]]
+    },
+    "Prepare Publish Payload": {
+      "main": [[{ "node": "Publish WordPress", "type": "main", "index": 0 }]]
+    },
+    "Publish WordPress": {
+      "main": [[{ "node": "Remember Offer", "type": "main", "index": 0 }]]
+    },
+    "Remember Offer": {
+      "main": [[{ "node": "Respond Success", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "1"
+}

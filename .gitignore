@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+data/
+telegram_session.session
+telegram_session.txt
