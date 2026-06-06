@@ -3,3 +3,4 @@ __pycache__/
 data/
 telegram_session.session
 telegram_session.txt
+default-offer.png

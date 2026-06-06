@@ -83,12 +83,12 @@ Il relay Telegram non passa un URL immagine stabile. Invia invece `image_base64`
 
 ### Payload Rehub consigliato
 
-Il nodo `Prepare Publish Payload` deve produrre un oggetto simile a questo:
+Il nodo `Prepare Publish Payload` produce un oggetto con meta keys Rehub corrette:
 
 ```json
 {
   "title": "iPhone 15 128GB a 799€",
-  "content": "Testo completo dell'offerta...",
+  "content": "<p>Testo completo dell'offerta...</p>",
   "excerpt": "iPhone 15 128GB a 799€",
   "status": "publish",
   "featured_media": 123,
@@ -103,15 +103,24 @@ Il nodo `Prepare Publish Payload` deve produrre un oggetto simile a questo:
     "offer_url": "https://example.com/deal",
     "offer_price": "799",
     "offer_original_price": "999",
-    "rehub_price": "799",
-    "rehub_old_price": "999",
-    "rehub_button_url": "https://example.com/deal",
-    "rehub_button_text": "Vai all'offerta"
+    "rehub_offer_product_url": "https://example.com/deal",
+    "rehub_offer_product_price": "799",
+    "rehub_offer_product_price_old": "999",
+    "rehub_offer_btn_text": "Vai all'offerta",
+    "rehub_offer_discount": "-20%",
+    "rehub_offer_product_desc": "Descrizione breve...",
+    "rehub_offer_disclaimer": "Prezzo e disponibilità possono variare."
   }
 }
 ```
 
 Se non c'è immagine, `featured_media` deve essere assente o `0`.
+
+### Requisito: snippet functions.php
+
+Rehub di default **non espone** le meta keys `rehub_offer_product_*` via REST API.
+Per abilitarle, aggiungi al `functions.php` del tema il codice in
+[wp-functions-snippet.php](wp-functions-snippet.php).
 
 ## Immagine in Evidenza
 
@@ -127,14 +136,21 @@ Se il messaggio Telegram contiene un'immagine, il flusso corretto è:
 ```json
 {
   "title": "Titolo offerta",
-  "content": "Testo offerta",
+  "content": "<p>Testo offerta</p>",
   "status": "publish",
   "featured_media": 123,
   "meta": {
     "telegram_source_channel": "canale",
     "telegram_message_id": "123",
     "offer_fingerprint": "hash",
-    "offer_url": "https://..."
+    "offer_url": "https://...",
+    "rehub_offer_product_url": "https://...",
+    "rehub_offer_product_price": "19.99",
+    "rehub_offer_product_price_old": "39.99",
+    "rehub_offer_btn_text": "Vai all'offerta",
+    "rehub_offer_discount": "-50%",
+    "rehub_offer_product_desc": "Descrizione...",
+    "rehub_offer_disclaimer": "Prezzo e disponibilità possono variare."
   }
 }
 ```
