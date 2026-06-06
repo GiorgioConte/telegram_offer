@@ -40,15 +40,15 @@ def extract_best_url(text, entities):
         if not isinstance(entity, dict):
             continue
         if entity.get("_") == "MessageEntityUrl":
-            url = text[entity["offset"]:entity["offset"] + entity["length"]]
-            if not any(host in url for host in IMAGE_HOSTS):
+            url = text[entity["offset"]:entity["offset"] + entity["length"]].strip()
+            if re.match(r"https?://", url) and not any(host in url for host in IMAGE_HOSTS):
                 return url
     for entity in entities or []:
         if not isinstance(entity, dict):
             continue
         if entity.get("_") == "MessageEntityTextUrl":
-            url = entity.get("url", "")
-            if url and not any(host in url for host in IMAGE_HOSTS):
+            url = entity.get("url", "").strip()
+            if url and re.match(r"https?://", url) and not any(host in url for host in IMAGE_HOSTS):
                 return url
     return ""
 

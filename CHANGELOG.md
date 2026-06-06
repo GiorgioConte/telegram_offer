@@ -16,3 +16,9 @@
 ### Changed
 - Immagine Docker `gioconte/offer-telegram-listener` tag `:latest` ora punta a v1.0.3 (pushata su Docker Hub).
 - README.md: aggiornato payload esempio con meta keys corrette.
+
+### Fixed
+- URL offerta troncato (`ps://...` invece di `https://...`): `extract_best_url` ora valida che l'URL inizi con `http`, `Normalize` sanifica con regex come defense-in-depth.
+- `rehub_offer_product_url` ora contiene URL pulito (senza `\n` o emoji in coda).
+- Canale sorgente (`@canale`) aggiunto in fondo al contenuto HTML.
+- Listener v1.0.4: fix `extract_best_url` con validazione scheme.

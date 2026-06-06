@@ -209,6 +209,7 @@ curl -X POST https://logiogio.click/wp-json/wp/v2/posts \
 - `offer-memory` non raggiungibile: rete Docker sbagliata o nome container errato
 - `TELEGRAM_SESSION` invalida: rigenerare sessione con Telethon
 - `N8N_BLOCK_ENV_ACCESS_IN_NODE`: n8n impedisce l'uso di `$env` nei nodi, quindi usa URL statici nel workflow oppure chiedi all'amministratore di rimuovere il blocco
+- URL offerta troncato (`ps://...` invece di `https://...`): il listener ora valida che l'URL inizi con `http`, e il nodo Normalize in n8n sanifica l'URL con regex
 
 ## Configurazione n8n per JWT
 
