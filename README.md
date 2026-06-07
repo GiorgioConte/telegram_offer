@@ -177,6 +177,7 @@ Se il messaggio Telegram contiene un'immagine, il flusso corretto è:
 
 - se il messaggio ha più media, usa il primo
 - se hai solo URL immagine, devi prima scaricarla oppure passare il binario a WordPress
+- **Non impostare `Content-Disposition` manualmente** in `headerParameters` del nodo HTTP Request: n8n imposta automaticamente l'header dal `fileName` del binary data. Le espressioni JS/`{{ }}` non vengono valutate in `headerParameters`.
 
 ## Debug
 

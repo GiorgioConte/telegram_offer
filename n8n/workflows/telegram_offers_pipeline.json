@@ -270,12 +270,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Disposition",
-              "value": "attachment; filename=\"{{$node[\"Normalize\"].json.image_filename || 'offer-image.jpg'}}\""
-            }
-          ]
+          "parameters": []
         },
         "sendBody": true,
         "contentType": "binaryData",

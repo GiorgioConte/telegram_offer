@@ -15,6 +15,9 @@
 - **URL offerta troncato** (`ps://...` invece di `https://...`): `extract_best_url` ora valida `https?://`, `Normalize` sanifica con regex defense-in-depth.
 - **Default image non funzionante**: rimosso `=` iniziale in `Content-Disposition` header di `Upload Featured Image`.
 
+### Fixed
+- **Upload immagine bloccato** "Non hai i permessi per caricare questo tipo di file": rimosso `Content-Disposition` manuale da `headerParameters` del nodo `Upload Featured Image`. n8n imposta automaticamente l'header dal `fileName` del binary data. L'espressione JS/moustache non veniva valutata in `headerParameters`.
+
 ### Changed
 - Listener v1.0.4: fix `extract_best_url` con validazione scheme.
 - Immagine Docker `gioconte/offer-telegram-listener:latest` → v1.0.4.
