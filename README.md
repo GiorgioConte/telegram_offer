@@ -77,6 +77,24 @@ Telegram -> webhook n8n -> Normalize -> Assess Duplicate -> Is New? -> Publish W
 
 Se il messaggio contiene solo fingerprint e nessun `title`, `raw_text`, `url` o `image_url`, il workflow lo scarta subito e non passa alla deduplica.
 
+### Categorizzazione automatica
+
+Il nodo `Prepare Publish Payload` assegna automaticamente le categorie WordPress in base a keyword trovate in `title` e `raw_text`:
+
+| Categoria | Keyword |
+|-----------|---------|
+| Computers (41) | computer, pc, notebook, laptop, ssd, ram, monitor... |
+| Tech (47) | smartphone, tablet, iphone, airpods, wifi, alexa... |
+| Games (42) | playstation, xbox, nintendo, gaming, steam... |
+| House (45) | casa, cucina, arredamento, elettrodomestico... |
+| Health and Beauty (43) | cosmetico, profumo, crema, capelli, shampoo... |
+| Auto (38) | auto, macchina, gomme, pneumatici... |
+| Children (40) | bambino, giocattolo, pannolini, baby... |
+| Holidays (44) | natale, pasqua, halloween, feste... |
+| e altre... | |
+
+Se nessuna keyword matcha, assegna `Uncategorized` (ID 1). È possibile estendere il mapping editando la variabile `catMap` nel nodo.
+
 ### Nota sul ramo immagine
 
 Il relay Telegram non passa un URL immagine stabile. Invia invece `image_base64`, `image_mime` e `image_filename`; il workflow converte il base64 in binario prima dell'upload WordPress.
